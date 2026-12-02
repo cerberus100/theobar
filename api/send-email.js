@@ -29,13 +29,19 @@ export default async function handler(req, res) {
 
     const hasZohoConfig = ['ZOHO_SMTP_HOST', 'ZOHO_SMTP_USER', 'ZOHO_SMTP_PASSWORD']
         .some((key) => process.env[key] !== undefined);
-    const smtpHost = hasZohoConfig ? process.env.ZOHO_SMTP_HOST : process.env.EMAIL_HOST || 'smtppro.zoho.com';
+    let smtpHost = hasZohoConfig ? process.env.ZOHO_SMTP_HOST : process.env.EMAIL_HOST || 'smtppro.zoho.com';
     const smtpUser = hasZohoConfig ? process.env.ZOHO_SMTP_USER : process.env.EMAIL_USER;
     const smtpPassword = hasZohoConfig ? process.env.ZOHO_SMTP_PASSWORD : process.env.EMAIL_PASS;
 
     if (!smtpHost || !smtpUser || !smtpPassword) {
         console.error('Email configuration missing: SMTP host, username or password');
         return res.status(500).json({ message: 'Failed to send email' });
+    }
+
+    // This confirmed US Zoho Mail Free mailbox was migrated with the paid endpoint.
+    // Correct that migration setting without changing other accounts or regions.
+    if (hasZohoConfig && smtpUser === 'admin@o-nola.com' && smtpHost === 'smtppro.zoho.com') {
+        smtpHost = 'smtp.zoho.com';
     }
 
     try {
